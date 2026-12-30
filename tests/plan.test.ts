@@ -1,88 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aisles, foods, type Food, type FoodId } from "../src/data/foods";
+import { aisles, foods, type Food } from "../src/data/foods";
 import { plan, type Portion } from "../src/data/plan";
-import { alternatives, nutrients, seasonal, total } from "../src/domain/nutrition";
+import { alternatives, nutrients, total } from "../src/domain/nutrition";
 import { inSeason } from "../src/domain/season";
+import { calendar, weekMenu } from "../src/domain/week";
 
-test("Apporti assegnati dal lunedì alla domenica, in kcal e grammi", () => {
-  assert.deepEqual(
-    plan.map(({ target: { kcal, protein, carbs, fat } }) => [kcal, protein, carbs, fat]),
-    [
-      [1970, 181, 210, 45],
-      [1971, 171, 198, 55],
-      [2014, 167, 213, 55],
-      [1980, 162, 172, 72],
-      [1998, 169, 183, 66],
-      [2063, 147, 200, 75],
-      [1944, 180, 181, 55],
-    ],
-  );
-});
-
-// Pagine 6–12. I vasetti da 150 g e 125 g sono già convertiti in grammi.
-const menu: Partial<Record<FoodId, number>>[][] = [
-  [
-    { pane: 20, uovo: 2, kiwi: 90 },
-    { greco: 225, mela: 100 },
-    { integrale: 90, mais: 100, tonno: 180, crude: 200 },
-    { grecoDelattosato: 150, banana: 100 },
-    { polenta: 300, pollo: 250, crude: 200 },
-  ],
-  [
-    { grecoDelattosato: 225, fiocchi: 20, mandarino: 50 },
-    { proteine: 30, banana: 50, burroArachidi: 10 },
-    { pasta: 120, cotte: 110, salmone: 100, crude: 200 },
-    { mela: 100, parmigiano: 20 },
-    { piselli: 40, tacchino: 250, patate: 100, crude: 200 },
-  ],
-  [
-    { uovo: 2, pane: 20, pera: 100 },
-    { budino: 200, mela: 100 },
-    { integrale: 80, mais: 100, sgombro: 200, crude: 200 },
-    { grecoDelattosato: 225, banana: 100 },
-    { trota: 250, cotte: 200, patate: 250 },
-  ],
-  [
-    { yogurt: 125, chia: 25, banana: 100 },
-    { proteine: 30, burroArachidi: 10, mandarino: 50 },
-    { integrale: 60, manzo: 250, crude: 200 },
-    { mandarino: 50, greco: 225 },
-    { ceci: 60, uovo: 3, crude: 200, pane: 20 },
-  ],
-  [
-    { uovo: 2, kiwi: 90, pane: 30 },
-    { budino: 200, cremaAnacardi: 10, mandarino: 50 },
-    { couscous: 60, merluzzo: 300, crude: 200 },
-    { grecoDelattosato: 225, banana: 100 },
-    { basmati: 50, hamburger: 180, peperoni: 150, crude: 200 },
-  ],
-  [
-    { latte: 200, fiocchi: 30, kiwi: 90 },
-    { greco: 225, mela: 100 },
-    { riso: 90, cotte: 90, maiale: 250, crude: 200 },
-    { arancia: 140, parmigiano: 30 },
-    { lenticchie: 60, uovo: 3, zucchine: 150, crude: 200 },
-  ],
-  [
-    { uovo: 2, pane: 30, kiwi: 90 },
-    { budino: 200, banana: 100 },
-    { polenta: 400, manzo: 250, crude: 200 },
-    { pera: 150, greco: 150 },
-    { piselli: 80, merluzzo: 240, crude: 200 },
-  ],
-];
-
-menu.forEach((day, index) => {
-  test(`Giorno ${index + 1}, alimenti e quantità di ciascun pasto`, () => {
-    const expected = [...day, { cioccolato: 10 }, { olio: 5 }];
-    const { meals } = plan[index];
-    assert.equal(meals.length, expected.length);
-    meals.forEach((meal, i) => {
-      assert.equal(meal.length, Object.keys(expected[i]).length);
-      assert.deepEqual(Object.fromEntries(meal.map(({ id, amount }) => [id, amount])), expected[i]);
-    });
-  });
+test("Sette giorni con sette fasce, porzioni positive e nessun doppione nello stesso pasto", () => {
+  assert.equal(plan.length, 7);
+  for (const { meals } of plan) {
+    assert.equal(meals.length, 7);
+    for (const meal of meals) {
+      assert.ok(meal.length > 0);
+      assert.equal(new Set(meal.map(({ id }) => id)).size, meal.length);
+      for (const { id, amount } of meal) {
+        assert.ok(Number.isFinite(amount) && amount > 0, id);
+        if (foods[id].unit) assert.ok(Number.isInteger(amount), id);
+      }
+    }
+  }
 });
 
 test("Il totale usa il peso edibile per uova e cucchiaini e i grammi per il pane", () => {
@@ -129,19 +65,42 @@ function checkSwap(original: Portion, replacement: Portion, month: number) {
 }
 
 for (let month = 1; month <= 12; month++) {
-  test(`Mese ${month}, frutta di stagione e alternative per ogni porzione del menù`, () => {
-    for (const original of plan.flatMap((day) => day.meals.flat())) {
-      const shown = seasonal(original, month);
-      if (foods[original.id].group === "fruit" && !inSeason(original.id, month)) {
-        checkSwap(original, shown, month);
-      } else {
-        assert.deepEqual(shown, original);
-      }
+  // La settimana del 15 ricade per intero nel mese in esame.
+  const { dates } = calendar(new Date(Date.UTC(2027, month - 1, 15, 12)));
 
-      const choices = alternatives(shown, month);
-      assert.ok(choices.length, `Nessuna alternativa per ${shown.id} × ${shown.amount}`);
-      assert.equal(new Set(choices.map((item) => item.id)).size, choices.length);
-      for (const item of choices) checkSwap(shown, item, month);
-    }
+  test(`Mese ${month}, circa 2.800 kcal e ripartizione dei macronutrienti ogni giorno`, () => {
+    const menu = weekMenu(dates);
+    assert.equal(menu.length, 7);
+    menu.forEach((meals, index) => {
+      const { kcal, protein, carbs, fat } = total(meals.flat());
+      const carbsPercent = (carbs * 4 * 100) / kcal;
+      const fatPercent = (fat * 9 * 100) / kcal;
+      const day = `Giorno ${index + 1}`;
+      assert.ok(kcal >= 2780 && kcal <= 2820, `${day}, ${kcal} kcal`);
+      assert.ok(protein >= 155 && protein <= 180, `${day}, ${protein} g di proteine`);
+      assert.ok(carbsPercent >= 45 && carbsPercent <= 60, `${day}, carboidrati ${carbsPercent}%`);
+      assert.ok(fatPercent >= 20 && fatPercent <= 30, `${day}, grassi ${fatPercent}%`);
+    });
+  });
+
+  test(`Mese ${month}, frutta di stagione e alternative per ogni porzione del menù`, () => {
+    const menu = weekMenu(dates);
+    plan.forEach(({ meals }, day) => {
+      const portions = menu[day].flat();
+      assert.equal(portions.length, meals.flat().length);
+      meals.flat().forEach((original, index) => {
+        const shown = portions[index];
+        if (foods[original.id].group === "fruit" && !inSeason(original.id, month)) {
+          checkSwap(original, shown, month);
+        } else {
+          assert.deepEqual(shown, original);
+        }
+
+        const choices = alternatives(shown, month);
+        assert.ok(choices.length, `Nessuna alternativa per ${shown.id} × ${shown.amount}`);
+        assert.equal(new Set(choices.map((item) => item.id)).size, choices.length);
+        for (const item of choices) checkSwap(shown, item, month);
+      });
+    });
   });
 }

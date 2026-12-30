@@ -33,20 +33,33 @@ test("Una sostituzione modifica il pasto e le quantità da acquistare anche dopo
 }) => {
   const button = page.getByRole("button", { name: "Alternative per Riso integrale", exact: true });
   const dialog = page.getByRole("dialog");
+  const rice = page.locator(".meal.current .ingredient").filter({ has: button });
+  const oldAmount = Number.parseInt(await rice.locator("strong").innerText(), 10);
+  const shop = page.getByRole("link", { name: "Spesa", exact: true });
+  const amount = async (label: string) => {
+    const row = page.locator(".departments label").filter({ hasText: label });
+    return Number.parseInt(await row.locator("strong").innerText(), 10);
+  };
+  await shop.click();
+  const wholegrain = await amount("Riso integrale");
+  const basmati = await amount("Riso basmati");
+  await page.getByRole("link", { name: "Giorno", exact: true }).click();
   await button.click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await button.click();
-  await dialog.locator(".option").filter({ hasText: "Riso basmati" }).click();
+  const alternative = dialog.locator(".option").filter({ hasText: "Riso basmati" });
+  const replacement = Number.parseInt(await alternative.locator("strong").innerText(), 10);
+  await alternative.click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".meal.current")).toContainText("Riso basmati");
 
   await page.reload();
   await expect(page.locator(".meal.current")).toContainText("Riso basmati");
   await page.getByRole("link", { name: "Spesa", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: /Riso integrale\s*150 g/ })).toHaveCount(1);
-  await expect(page.getByRole("checkbox", { name: /Riso basmati\s*125 g/ })).toHaveCount(1);
+  expect(await amount("Riso integrale")).toBe(wholegrain - oldAmount);
+  expect(await amount("Riso basmati")).toBe(basmati + replacement);
   await page.getByRole("link", { name: "Giorno", exact: true }).click();
   await expect(page.locator(".meal.current")).toContainText("Riso basmati");
 });
@@ -69,26 +82,53 @@ test("Le spunte della spesa si conservano fino alla conferma di azzeramento", as
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
 });
 
-test("Il riepilogo distingue il piano dalle stime e la porzione può essere ripristinata", async ({
-  page,
-}) => {
-  const summary = page.getByRole("button", { name: "Dettagli del piano e totale stimato" });
-  await summary.click();
+test("Il totale e il margine seguono le porzioni scelte e ripristinate", async ({ page }) => {
+  const summary = page.getByRole("button", { name: "Dettagli della proposta e surplus stimato" });
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("2.014 kcal");
-  const estimate = dialog.locator(".compare strong").last();
-  const initial = await estimate.textContent();
-  await dialog.getByRole("button", { name: "Chiudi" }).click();
+  const energy = page.locator(".summary .energy");
+  async function checkSummary() {
+    const value = Number((await energy.innerText()).replace(/[^0-9]/g, ""));
+    expect(value).toBeGreaterThan(2700);
+    expect(value).toBeLessThan(2900);
+    await summary.click();
+    await expect(dialog).toContainText("Proposta per la massa");
+    await expect(dialog).toContainText("2.700 kcal");
+    await expect(dialog).toContainText("+" + (value - 2700) + " kcal");
+    await expect(dialog.getByRole("link", { name: "piano originale" })).toHaveAttribute(
+      "href",
+      "https://kr0bi.github.io/dieta/",
+    );
+    await dialog.getByRole("button", { name: "Chiudi" }).click();
+  }
+  await checkSummary();
+  const macros = page.locator(".summary dd");
+  const initial = await macros.allTextContents();
   await page.getByRole("button", { name: "Alternative per Riso integrale", exact: true }).click();
   await dialog.locator(".option").filter({ hasText: "Riso basmati" }).click();
-  await summary.click();
-  await expect(estimate).not.toHaveText(initial!);
-  await dialog.getByRole("button", { name: "Chiudi" }).click();
+  await expect(macros).not.toHaveText(initial);
+  await checkSummary();
   await page.getByRole("button", { name: "Alternative per Riso basmati", exact: true }).click();
   await dialog.getByRole("button", { name: /Ripristina/ }).click();
   await expect(page.locator(".meal.current")).toContainText("Riso integrale");
-  await summary.click();
-  await expect(estimate).toHaveText(initial!);
+  await expect(macros).toHaveText(initial);
+  await checkSummary();
+});
+
+test("Menu e tema restano separati dalla prima versione", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem("dieta.v1", "originale");
+    localStorage.setItem("dieta.theme", "dark");
+  });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await page.getByRole("button", { name: "Attiva tema notte" }).click();
+  await page.getByRole("button", { name: "Attiva tema giorno" }).click();
+  await page.getByRole("link", { name: "Spesa", exact: true }).click();
+  await page.getByRole("checkbox").first().check();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
+  expect(
+    await page.evaluate(() => [localStorage.getItem("dieta.v1"), localStorage.getItem("dieta.theme")]),
+  ).toEqual(["originale", "dark"]);
 });
 
 test("Ogni giorno ha i sette blocchi previsti e i pulsanti per gli alimenti", async ({ page }) => {

@@ -120,8 +120,8 @@ h2 {
 }
 .toolbar nav [aria-current] {
   background: var(--surface);
-  color: var(--green);
-  box-shadow: 0 1px 4px #1c36221a;
+  color: var(--accent);
+  box-shadow: 0 1px 4px #132d631a;
 }
 .theme-toggle {
   display: grid;
@@ -129,7 +129,7 @@ h2 {
   flex: none;
   width: 44px;
   height: 44px;
-  color: var(--green);
+  color: var(--accent);
   border-radius: 50%;
 }
 @media (hover: hover) {
@@ -142,11 +142,11 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 18px;
   overflow: hidden;
-  box-shadow: 0 2px 3px #29433104;
+  box-shadow: 0 2px 3px #10255105;
 }
 .text-btn {
   font-weight: 650;
-  color: var(--green);
+  color: var(--accent);
   gap: 7px;
   min-height: 44px;
 }

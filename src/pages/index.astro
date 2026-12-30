@@ -13,11 +13,11 @@ import "../styles/theme.css";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f7f3" />
+    <meta name="theme-color" content="#f4f6fb" />
     <script is:inline>
       // Applica il tema prima del primo disegno, senza aspettare Preact.
       (() => {
-        const key = "dieta.theme";
+        const key = "dieta-v2.theme";
         const system = matchMedia("(prefers-color-scheme: dark)");
         const root = document.documentElement;
         const color = document.querySelector('meta[name="theme-color"]');
@@ -34,7 +34,7 @@ import "../styles/theme.css";
           if (root.dataset.theme === theme) return;
           root.dataset.theme = theme;
           root.style.colorScheme = theme;
-          color.content = theme === "dark" ? "#101916" : "#f6f7f3";
+          color.content = theme === "dark" ? "#101722" : "#f4f6fb";
           window.dispatchEvent(new Event("dieta:themechange"));
         }
 
@@ -53,7 +53,7 @@ import "../styles/theme.css";
     </script>
     <meta name="robots" content="noindex,nofollow" />
     <link rel="icon" href={import.meta.env.BASE_URL.replace(/\/$/, "") + "/icon.svg"} />
-    <title>La mia dieta</title>
+    <title>Dieta v2 · Proposta per la massa</title>
   </head>
   <body>
     <App client:only="preact" />

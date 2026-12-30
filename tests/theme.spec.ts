@@ -19,7 +19,7 @@ test("Il tema segue il sistema finché non viene scelto manualmente", async ({ p
 
   await page.emulateMedia({ colorScheme: "light" });
   await expectTheme(page, "light");
-  expect(await page.evaluate(() => localStorage.getItem("dieta.theme"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("dieta-v2.theme"))).toBeNull();
 });
 
 test("Il tema scelto resta attivo nella spesa e al ricaricamento anche a 320 px", async ({ page }) => {
@@ -30,7 +30,7 @@ test("Il tema scelto resta attivo nella spesa e al ricaricamento anche a 320 px"
 
   await page.getByRole("button", { name: "Attiva tema notte" }).click();
   await expectTheme(page, "dark");
-  expect(await page.evaluate(() => localStorage.getItem("dieta.theme"))).toBe("dark");
+  expect(await page.evaluate(() => localStorage.getItem("dieta-v2.theme"))).toBe("dark");
   await expectNoOverflow(page);
 
   await page.emulateMedia({ colorScheme: "dark" });
@@ -45,7 +45,7 @@ test("Il tema scelto resta attivo nella spesa e al ricaricamento anche a 320 px"
   await expectTheme(page, "dark");
   await page.getByRole("button", { name: "Attiva tema giorno" }).click();
   await expectTheme(page, "light");
-  expect(await page.evaluate(() => localStorage.getItem("dieta.theme"))).toBe("light");
+  expect(await page.evaluate(() => localStorage.getItem("dieta-v2.theme"))).toBe("light");
 });
 
 test("Il cambio tema funziona anche se il browser blocca il salvataggio", async ({ page }) => {

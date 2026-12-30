@@ -13,7 +13,7 @@ interface Preferences {
   checked: Record<string, number>;
 }
 
-const storageKey = "dieta.v1";
+const storageKey = "dieta-v2.week";
 function load(week: string): Preferences {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? "null");
@@ -86,7 +86,7 @@ function Planner({ week, clock }: { week: string; clock: ReturnType<typeof calen
               width="34"
               height="34"
             />
-            La mia dieta
+            Dieta v2
           </a>
           <nav aria-label="Sezioni">
             <a href="#giorno" aria-current={!shopping ? "page" : undefined}>

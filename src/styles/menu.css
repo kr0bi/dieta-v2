@@ -33,7 +33,7 @@
   margin-left: 5px;
 }
 .today {
-  color: var(--green);
+  color: var(--accent);
   font-size: 0.875rem;
   font-weight: 700;
   padding: 10px 0 10px 5px;
@@ -65,18 +65,19 @@
   background: var(--soft);
 }
 .days button[aria-pressed="true"] {
-  color: var(--on-green);
-  background: var(--green);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .days button[aria-pressed="true"] span {
   color: inherit;
 }
 .summary {
-  --protein: #ffac8f;
-  --carbs: #fbda72;
-  --fat: #76d5ce;
+  --protein: #ff997d;
+  --carbs: #ffe17a;
+  --fat: #69e2c6;
+  --focus: #ffba68;
   color: white;
-  background: #114f43;
+  background: #1a409b;
   border-radius: 17px;
   padding: 12px 15px;
   display: grid;
@@ -92,7 +93,7 @@
 }
 .info {
   gap: 6px;
-  color: #e3f2eb;
+  color: #e0ebff;
   font-size: 0.81rem;
   font-weight: 550;
   min-height: 30px;
@@ -122,7 +123,7 @@
 }
 .summary dt {
   gap: 5px;
-  color: #ecf8f2;
+  color: #edf4ff;
   font-size: 0.75rem;
 }
 .summary dt i {
@@ -148,8 +149,8 @@
   scroll-margin-top: calc(var(--top) + 16px);
 }
 .meal.current {
-  border-color: #5a9a7f;
-  box-shadow: 0 0 0 0.5px #5a9a7f;
+  border-color: var(--current);
+  box-shadow: 0 0 0 0.5px var(--current);
 }
 .meal header {
   padding: 16px var(--pad);
@@ -171,15 +172,15 @@
   font-weight: 700;
 }
 .meal.current header {
-  color: var(--green);
+  color: var(--accent);
   background: var(--soft);
   border-color: var(--line);
 }
 .now {
   font-size: 0.73rem;
   font-weight: 700;
-  background: var(--green);
-  color: var(--on-green);
+  background: var(--accent);
+  color: var(--on-accent);
   padding: 3px 8px;
   border-radius: 7px;
 }
@@ -193,7 +194,7 @@
 .recipe {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--green);
+  color: var(--accent);
   margin: 12px 0 -4px;
 }
 .ingredient,
@@ -221,7 +222,7 @@
   display: block;
   font-weight: 600;
   letter-spacing: 0;
-  color: var(--green);
+  color: var(--accent);
   font-size: 0.78rem;
   margin-top: 2px;
 }
@@ -256,7 +257,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  color: var(--green);
+  color: var(--accent);
 }
 .swap svg {
   box-sizing: content-box;
@@ -275,7 +276,7 @@
 }
 .footnote button,
 .sheet a {
-  color: var(--green);
+  color: var(--accent);
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -332,14 +333,21 @@ dialog::backdrop {
   min-height: 65px;
 }
 .option svg {
-  color: var(--green);
+  color: var(--accent);
 }
 .compare {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 4px;
-  color: var(--green);
+  gap: 6px 12px;
+  color: var(--ink);
+}
+.compare strong {
+  text-align: right;
+  white-space: nowrap;
+}
+.compare strong:last-child {
+  color: var(--accent);
 }
 .compare h3 {
   font-size: 1rem;
@@ -467,7 +475,10 @@ dialog::backdrop {
     position: relative;
     padding: 22px 24px;
     border-radius: 22px;
-    background: #114f43 url(./citrus.svg) no-repeat right 14px top 9px / 33% auto;
+    background-image: url(./bowl.svg);
+    background-repeat: no-repeat;
+    background-position: right 14px top 9px;
+    background-size: 34% auto;
   }
   .energy {
     text-align: left;
@@ -513,7 +524,7 @@ dialog::backdrop {
   }
   .shortcuts [aria-current] {
     background: var(--soft);
-    color: var(--green);
+    color: var(--accent);
     font-weight: 700;
   }
   .meals {

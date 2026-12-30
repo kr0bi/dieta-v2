@@ -31,6 +31,9 @@ export function FoodLine({ portion, note }: { portion: Portion; note?: string })
     <span class="food">
       <span class="name">
         {foods[portion.id].name}
+        {portion.id === "olio" && (
+          <small>{number(portion.amount * foods.olio.gramsPerUnit!)} g in totale</small>
+        )}
         {note && <small>{note}</small>}
       </span>
       <strong>{quantity(portion)}</strong>
@@ -90,8 +93,8 @@ export function Swap({ month, original, base, selected, choose, close }: SwapPro
       </div>
       {original.id !== base.id && (
         <p>
-          Nel piano erano indicati {quantity(original)} di {foods[original.id].name.toLowerCase()}. Qui
-          trovi solo frutta di stagione.
+          La proposta di partenza prevede {quantity(original)} di {foods[original.id].name.toLowerCase()}
+          . Qui trovi solo frutta di stagione.
         </p>
       )}
       <p>
@@ -112,37 +115,39 @@ export function Swap({ month, original, base, selected, choose, close }: SwapPro
   );
 }
 
-export function Details({
-  target,
-  estimated,
-  close,
-}: Close & { target: Nutrients; estimated: Nutrients }) {
+// Riferimento indicativo, non una misura del dispendio individuale.
+const maintenance = 2700;
+
+export function Details({ estimated, close }: Close & { estimated: Nutrients }) {
+  const difference = Math.round(estimated.kcal) - maintenance;
   return (
-    <Sheet title="Totali della giornata" close={close}>
+    <Sheet title="Proposta per la massa" close={close}>
       <div class="compare">
-        <h3>Piano assegnato</h3>
-        <strong>{kcal(target.kcal)}</strong>
-        <Macros values={target} />
-        <h3>Menu stimato</h3>
+        <h3>Menu selezionato</h3>
         <strong>{kcal(estimated.kcal)}</strong>
         <Macros values={estimated} />
+        <h3>Mantenimento stimato</h3>
+        <strong>{kcal(maintenance)}</strong>
+        <h3>{difference > 0 ? "Surplus stimato" : "Differenza stimata"}</h3>
+        <strong>
+          {difference > 0 ? "+" : ""}
+          {kcal(difference)}
+        </strong>
       </div>
       <p>
-        Il totale del piano è quello assegnato dal nutrizionista. La stima somma gli alimenti
-        visualizzati, comprese le sostituzioni e l’olio. Può variare in base alla marca e agli
-        arrotondamenti.
+        Questa proposta da circa 2.800 kcal aumenta soprattutto i carboidrati e i grassi insaturi. Il
+        surplus dipende dal tuo dispendio reale. Verifica le porzioni con il nutrizionista prima di
+        cambiare il <a href="https://kr0bi.github.io/dieta/">piano originale</a>.
       </p>
       <p>
-        P = proteine, C = carboidrati, G = grassi. Valori per la parte edibile, dalle{" "}
-        <a href="https://www.alimentinutrizione.it/tabelle-nutrizionali">tabelle CREA</a> e da etichette
-        indicative.
+        Il totale include l’olio, la frutta del mese e le alternative scelte. P = proteine, C =
+        carboidrati, G = grassi. Le stime usano le{" "}
+        <a href="https://www.alimentinutrizione.it/tabelle-nutrizionali">tabelle CREA</a> e valori
+        indicativi dei prodotti confezionati.
       </p>
       <p>
-        Un uovo corrisponde a 60 g, un cucchiaino di olio a 4 g e un vasetto di yogurt greco a 150 g.
-      </p>
-      <p>
-        La frutta segue il <a href={calendarSource}>calendario del Friuli Venezia Giulia</a>. Concorda le
-        sostituzioni con il nutrizionista.
+        Un uovo corrisponde a 60 g, un cucchiaino di olio a 4 g e un vasetto di yogurt greco a 150 g. La
+        frutta segue il <a href={calendarSource}>calendario del Friuli Venezia Giulia</a>.
       </p>
     </Sheet>
   );

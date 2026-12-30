@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = process.env.SITE_URL || "http://127.0.0.1:4321/dieta/";
+const baseURL = process.env.SITE_URL || "http://127.0.0.1:4322/dieta-v2/";
 export default defineConfig({
   testDir: "./tests",
   testMatch: "*.spec.ts",
@@ -29,7 +29,7 @@ export default defineConfig({
   webServer: process.env.SITE_URL
     ? undefined
     : {
-        command: "npm run preview -- --ignore-lock --host 127.0.0.1",
+        command: "npm run preview -- --ignore-lock --host 127.0.0.1 --port 4322",
         url: baseURL,
         reuseExistingServer: true,
       },

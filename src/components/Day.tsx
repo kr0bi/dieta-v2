@@ -26,19 +26,19 @@ const weekday = (date: Date) => {
 };
 const monthDay = (date: Date) => dateText(date, { day: "numeric", month: "long" });
 
-function Summary({ target, open }: { target: Nutrients; open: () => void }) {
+function Summary({ values, open }: { values: Nutrients; open: () => void }) {
   const macros = [
-    { label: "Proteine", grams: target.protein, factor: 4, color: "var(--protein)" },
-    { label: "Carboidrati", grams: target.carbs, factor: 4, color: "var(--carbs)" },
-    { label: "Grassi", grams: target.fat, factor: 9, color: "var(--fat)" },
+    { label: "Proteine", grams: values.protein, factor: 4, color: "var(--protein)" },
+    { label: "Carboidrati", grams: values.carbs, factor: 4, color: "var(--carbs)" },
+    { label: "Grassi", grams: values.fat, factor: 9, color: "var(--fat)" },
   ];
   return (
-    <section class="summary" aria-label="Apporti assegnati">
-      <button class="info" onClick={open} aria-label="Dettagli del piano e totale stimato">
-        Totale del piano <Info size={16} />
+    <section class="summary" aria-label="Totali stimati della proposta">
+      <button class="info" onClick={open} aria-label="Dettagli della proposta e surplus stimato">
+        Massa · stima <Info size={16} />
       </button>
       <div class="energy">
-        {number(target.kcal)} <small>kcal</small>
+        {number(Math.round(values.kcal))} <small>kcal</small>
       </div>
       <div class="bar" aria-hidden="true">
         {macros.map((m) => (
@@ -52,7 +52,7 @@ function Summary({ target, open }: { target: Nutrients; open: () => void }) {
               <i style={{ background: m.color }} />
               {m.label}
             </dt>
-            <dd>{m.grams} g</dd>
+            <dd>{number(m.grams)} g</dd>
           </div>
         ))}
       </dl>
@@ -62,7 +62,8 @@ function Summary({ target, open }: { target: Nutrients; open: () => void }) {
 
 export default function Day({ dates, index, today, active, meals, base, onChoose, onDay }: Props) {
   const date = dates[index];
-  const { target, meals: original } = plan[index];
+  const original = plan[index].meals;
+  const estimated = total(meals.flat());
   const [dialog, setDialog] = useState<"info" | { meal: number; item: number } | null>(null);
   useInitialScroll(index, active);
   const close = () => setDialog(null);
@@ -92,7 +93,7 @@ export default function Day({ dates, index, today, active, meals, base, onChoose
             </button>
           ))}
         </nav>
-        <Summary target={target} open={() => setDialog("info")} />
+        <Summary values={estimated} open={() => setDialog("info")} />
         <nav class="shortcuts" aria-label="Vai al pasto">
           {schedule.map(({ title, time }, m) => (
             <button
@@ -158,13 +159,12 @@ export default function Day({ dates, index, today, active, meals, base, onChoose
           );
         })}
         <p class="footnote">
-          Le kcal e i macronutrienti dei singoli alimenti sono stime. Pesi a crudo, al netto degli
-          scarti, salvo diversa indicazione.{" "}
-          <button onClick={() => setDialog("info")}>Dettagli del piano</button>
+          Proposta da verificare con il nutrizionista. Pesi a crudo, al netto degli scarti, salvo diversa
+          indicazione. <button onClick={() => setDialog("info")}>Dettagli della proposta</button>
         </p>
       </div>
       {dialog === "info" ? (
-        <Details target={target} estimated={total(meals.flat())} close={close} />
+        <Details estimated={estimated} close={close} />
       ) : (
         dialog && (
           <Swap

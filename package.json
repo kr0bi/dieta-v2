@@ -1,5 +1,5 @@
 {
-  "name": "dieta",
+  "name": "dieta-v2",
   "version": "1.0.0",
   "scripts": {
     "test": "tsx --test tests/*.test.ts",

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { aisles, foods } from "../src/data/foods";
 import { plan, type Portion } from "../src/data/plan";
+import { applyChoices, position } from "../src/domain/choices";
 import { inSeason } from "../src/domain/season";
 import { calendar, groceries, weekMenu } from "../src/domain/week";
 
@@ -108,20 +109,42 @@ test("La spesa riunisce i doppioni, salta i reparti vuoti e rispetta il percorso
   assert.deepEqual(menu, before);
 });
 
-test("Le quantità della spesa settimanale coincidono con quelle del piano, salvo la frutta di stagione", () => {
-  const { dates } = calendar(new Date("2026-12-30T12:00:00Z"));
-  const menu = weekMenu(dates);
-  const items = groceries(menu).flatMap(({ items }) => items);
-  const amounts = Object.fromEntries(items.map(({ id, amount }) => [id, amount]));
-  assert.equal(items.length, Object.keys(amounts).length);
-  assert.equal(amounts.uovo, 14);
-  assert.equal(amounts.olio, 35);
-  assert.equal(amounts.integrale, 230);
-  assert.equal(amounts.crude, 2600);
-  assert.equal(amounts.cotte, 400);
-  assert.equal(amounts.greco, 825);
-  assert.equal(amounts.grecoDelattosato, 825);
-  assert.equal(amounts.merluzzo, 540);
-  assert.equal(amounts.banana, undefined);
-  for (const portion of menu.flat(2)) assert.ok(amounts[portion.id] >= portion.amount);
+test("La spesa somma tutte le porzioni del menù stagionale, incluse le quantità in unità", () => {
+  for (let month = 0; month < 12; month++) {
+    const { dates } = calendar(new Date(Date.UTC(2027, month, 1, 12)));
+    const menu = weekMenu(dates);
+    const portions = menu.flat(2);
+    const items = groceries(menu).flatMap(({ items }) => items);
+    const ids = new Set(portions.map(({ id }) => id));
+    assert.equal(items.length, ids.size);
+    for (const id of ids) {
+      const expected = portions
+        .filter((portion) => portion.id === id)
+        .reduce((sum, p) => sum + p.amount, 0);
+      assert.equal(items.find((item) => item.id === id)?.amount, expected, id);
+    }
+  }
+});
+
+test("La spesa integra la porzione alternativa e scarta una scelta fuori stagione", () => {
+  const menu: Portion[][][] = [
+    [
+      [
+        { id: "integrale", amount: 80 },
+        { id: "kiwi", amount: 90 },
+      ],
+    ],
+    [[{ id: "basmati", amount: 50 }]],
+  ];
+  const { dates } = calendar(new Date("2027-01-15T12:00:00Z"));
+  const chosen = applyChoices(menu, dates, {
+    [position(0, 0, 0)]: "basmati",
+    [position(0, 0, 1)]: "pesca",
+  });
+  const items = groceries(chosen).flatMap(({ items }) => items);
+  assert.deepEqual(Object.fromEntries(items.map(({ id, amount }) => [id, amount])), {
+    basmati: 125,
+    kiwi: 90,
+  });
+  assert.equal(menu[0][0][0].id, "integrale");
 });
